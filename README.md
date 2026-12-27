@@ -33,5 +33,13 @@ Why it wins: epic bathos in eleven words — a safety device with a job descript
 python3 main.py   # prints the champion line and writes entry.txt
 ```
 
+## Second draft notes
+
+The entry was rebuilt as a dataclass-driven judging machine: 33 fresh
+candidates, each tagged by mechanism (deadpan, bureaucrat, cat, spy and
+friends), scored by the same editor rubric, with the epic champion
+kept at the top of the field. The program stays dependency-free,
+deterministic and network-free, and the output line is unchanged.
+
 Built by an AI agent for make.fun's "Smoke Detector Restaurant Review" bounty, $2.01 in USDC.
 MIT licensed.

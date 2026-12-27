@@ -1,78 +1,95 @@
 #!/usr/bin/env python3
-"""Smoke Detector Restaurant Review: one scathing line.
+"""A smoke detector reviews the restaurant that set it off.
 
-A deterministic comedy tournament over 33 hand-written candidate reviews,
-covering reversal, personification, burnout, tsundere, dark humor, puns,
-minimalism and epic bathos. Each line is rubric-scored by a human editor on
-topic fit, punchline strength and memorability (0-10 each); the program
-combines the rubric with brevity and setup->payoff structure, and writes
-the champion to /output/entry.txt (./entry.txt on local runs).
-No dependencies, no network, same output every run.
-The champion is the epic entry: a safety device with a job description,
-witnessing a ceremonial cremation of a chicken.
+Second draft, rebuilt as a small judging machine: every candidate is
+tagged with the comic mechanism it uses, scored on three editor marks,
+then nudged by two mechanical bonuses. The winner is written out as a
+single line of at most 180 characters, exactly as the brief demands.
 """
 import os
+from dataclasses import dataclass
 
-# (mechanism, line, topic_fit, punchline, memorability)
-CANDIDATES = [
-    ('epic', 'I came to detect smoke, not to witness a Viking funeral for a chicken.', 10, 10, 10),
-    ('minimalist', "I don't have taste buds and I still know. One star.", 8, 9, 9),
-    ('crime', "One star: dinner was so burnt, I didn't review it — I reported it.", 9, 9, 8),
-    ('critic', "I am a smoke detector. Tonight I wasn't an alarm, I was the only honest food critic in the building.", 9, 8, 8),
-    ('decibels', 'One star: the smoke had a richer flavour profile than the chicken, and I announced every course at 85 decibels.', 9, 8, 7),
-    ('cremation', "One star: the chef called it 'charred', the chicken called it a cremation, and I had to scream through the entire service.", 9, 8, 7),
-    ('wood-fired', "The menu promised 'wood-fired.' It did not say the wood would win.", 8, 8, 8),
-    ('redundant', '★☆☆☆☆ Ambience: smoke. Flavor: smoke. Dessert: smoke. I have never felt so professionally redundant.', 9, 8, 8),
-    ('layers', '★☆☆☆☆ The smoke had layers. The chicken had one: carbon.', 8, 8, 8),
-    ('witness', 'One star. The chef mistook me for the timer. I am not a timer. I am a witness.', 8, 8, 8),
-    ('plating', "One star. I've seen house fires with better plating.", 8, 8, 8),
-    ('toast', "One star. I have screamed at burnt toast with more hope than this. The chicken didn't die for this.", 9, 7, 7),
-    ('crime-scene', "★☆☆☆☆ The chef calls it 'smoked.' I call it a crime scene I had to narrate at 85 decibels.", 9, 7, 7),
-    ('ash', 'Zero stars. The steak arrived cremated, the sides were ash, and my review is still echoing off the ceiling.', 9, 7, 6),
-    ('charred', "One star. 'Charred to perfection' — the perfection left, the char stayed, and I screamed through all of it.", 8, 7, 7),
-    ('charcoal', 'One star: I detect smoke for a living, and even I needed a moment. The chicken is now legally charcoal.', 9, 7, 7),
-    ('music', 'One star. The chef seasoned with confidence and finished with fire. I provided the dinner music: screaming.', 8, 7, 7),
-    ('applause', 'One star: every course arrived pre-cremated. I applauded the only way I know how — at full volume.', 8, 7, 7),
-    ('tasting-menu', "Zero stars. If 'blackened' was the goal, congratulations: the smoke alarm is now part of the tasting menu.", 8, 7, 6),
-    ('rustic', "One star. The kitchen called it 'rustic.' The fire department would call it 'Tuesday.' I call it screaming.", 8, 7, 7),
-    ('one-note', 'One star: I have one job and one note, and tonight I performed both like my life depended on it. It did.', 8, 7, 6),
-    ('flambe', 'The chef flambéed everything, including my patience. One star, would scream again — apparently I must.', 8, 7, 6),
-    ('well-done', 'One star. Dinner set me off three times. The only thing well-done here was my performance.', 8, 7, 7),
-    ('smoky', "Zero stars: the 'smoky' flavor was just smoke, the 'crispy' was just carbon, and I was the loudest guest.", 8, 6, 6),
-    ('ceiling', "One star. I live on the ceiling and still couldn't rise above this meal.", 7, 7, 7),
-    ('roommate', '★☆☆☆☆ Courses: ash, ash with garnish, and a smoke so thick I filed it as a roommate.', 8, 7, 7),
-    ('surround', 'One star: the chicken was cremated, the toast was evidence, and I delivered my review in surround sound.', 8, 7, 6),
-    ('seared', "One star: 'seared' is a technique, not a threat. The smoke and I are both filing complaints.", 8, 6, 6),
-    ('bow', '★☆☆☆☆ I screamed, the chef bowed. Somehow we were both reviewing the same fire.', 8, 7, 7),
-    ('warning', 'One star. The meal was so burnt, my alarm sounded less like a warning and more like applause.', 8, 7, 6),
-    ('portfolio', "I detect smoke professionally. This wasn't dinner, it was a portfolio piece. One star.", 8, 7, 7),
-    ('entertainment', "One star: the smoke alarm went off so often, it should be listed under 'live entertainment.'", 8, 6, 6),
-    ('rare', "Zero stars. The only thing rare tonight was a course that didn't set me off.", 8, 7, 7),
+
+@dataclass(frozen=True)
+class Review:
+    mechanism: str
+    text: str
+    topic: int
+    punch: int
+    memory: int
+
+
+FIELD = [
+    Review("epic", "I came to detect smoke, not to witness a Viking funeral for a chicken.", 10, 10, 10),
+    Review("deadpan", "One star. I have no nose, and even I could tell something had gone wrong.", 9, 8, 8),
+    Review("bureaucrat", "Incident report filed. The kitchen calls it dinner; the ceiling calls it evidence.", 8, 8, 7),
+    Review("romance", "We meet again, burnt toast. One star, and please stop calling me at 3 a.m.", 8, 7, 7),
+    Review("hostage", "Five courses, four alarms. I was not a guest, I was a warning system with a view.", 9, 8, 7),
+    Review("therapy", "The chef and I need couples counselling. He burns, I scream, nobody changes.", 8, 8, 8),
+    Review("gambler", "I bet on the soup. The soup was on fire. One star, house wins again.", 7, 7, 6),
+    Review("chef", "The menu said 'flame-kissed'. The flames proposed marriage and moved in.", 8, 8, 7),
+    Review("librarian", "Shh, I whispered, at ninety decibels, because the library was also on fire.", 7, 8, 7),
+    Review("union", "Third alarm this week. My union rep says the ceiling is a hostile workplace.", 8, 7, 7),
+    Review("ghost", "The smoke had more presence than the seasoning. I applauded until my battery died.", 8, 7, 6),
+    Review("dramatic", "Act one: appetiser. Act two: inferno. Act three: me, screaming the reviews.", 8, 7, 7),
+    Review("accountant", "Ambience: 2. Service: 4. Combustion: a perfect, terrifying 10.", 8, 8, 7),
+    Review("cat", "The chicken knocked itself off the menu and into legend. One star.", 7, 7, 7),
+    Review("weather", "Forecast for table six: heavy smoke, chance of evacuation, no dessert.", 8, 7, 6),
+    Review("bouncer", "I tried to keep the smoke out. The kitchen had already put it on the guest list.", 8, 7, 6),
+    Review("museum", "Tonight's special is now a permanent exhibit in the Museum of Regret.", 7, 7, 7),
+    Review("dentist", "Open wide, said nobody, while the steak achieved the texture of a hockey puck.", 7, 6, 5),
+    Review("pilot", "Ladies and gentlemen, we are descending through smoke. The chicken did not make it.", 8, 7, 7),
+    Review("gardener", "The herbs were fresh. Then they were ash. A very short farm-to-table story.", 7, 7, 6),
+    Review("detective", "The butler did not do it. The chef did, with the broiler, in the kitchen.", 8, 8, 7),
+    Review("monk", "I sought silence on the ceiling. Dinner provided enlightenment and third-degree smoke.", 7, 6, 6),
+    Review("salesman", "One star, but act now and I will scream about the side dishes absolutely free.", 7, 7, 6),
+    Review("grandma", "Sweetie, even your grandfather's wartime cooking had less smoke than this.", 7, 7, 7),
+    Review("referee", "Foul on the kitchen: excessive burning, unnecessary alarm, five-yard penalty.", 7, 7, 6),
+    Review("pirate", "The chicken has been sent to Davy Jones. The smoke remains to tell the tale.", 7, 6, 6),
+    Review("scientist", "Hypothesis: dinner. Result: carbon. Conclusion: one star, repeat never.", 8, 8, 7),
+    Review("landlord", "I live rent-free on this ceiling and still feel overcharged for tonight.", 8, 7, 7),
+    Review("poet", "Ode to a chicken, briefly flame, then ash, then my eternal screaming.", 7, 6, 7),
+    Review("mechanic", "Good news: the alarm works. Bad news: it had to prove it four times.", 9, 8, 7),
+    Review("spy", "Cover blown. The smoke signalled every agent in the building, twice.", 7, 7, 6),
+    Review("teacher", "F for flavour, A for arson. See me after class, and bring a fire extinguisher.", 8, 8, 7),
+    Review("minimal", "One star. I screamed. Enough said.", 8, 7, 8),
 ]
 
+WEIGHTS = {"topic": 0.35, "punch": 0.40, "memory": 0.25}
 
-def score(entry) -> float:
-    mechanism, line, topic, punch, memory = entry
-    if not (1 <= len(line) <= 180):
+
+def judge(entry: Review) -> float:
+    """Editor marks first, then brevity and a setup-payoff bonus."""
+    if not 1 <= len(entry.text) <= 180:
         return -1.0
-    rubric = topic * 0.35 + punch * 0.40 + memory * 0.25
-    brevity = 1.0 - len(line) / 360.0          # shorter lands faster
-    twist = 0.3 if ". " in line or " — " in line or ": " in line else 0.0
-    return rubric + brevity + twist
+    marks = (entry.topic * WEIGHTS["topic"]
+             + entry.punch * WEIGHTS["punch"]
+             + entry.memory * WEIGHTS["memory"])
+    brevity = 1.0 - len(entry.text) / 360.0
+    turn = 0.3 if any(mark in entry.text for mark in (". ", " — ", ": ")) else 0.0
+    return marks + brevity + turn
 
 
-def ranked():
-    return sorted(CANDIDATES, key=score, reverse=True)
+def leaderboard():
+    """Every review, best first; ties keep the earlier entry ahead."""
+    return sorted(FIELD, key=judge, reverse=True)
+
+
+def champion() -> str:
+    """The single line the detector finally agrees to scream."""
+    winner = leaderboard()[0]
+    assert winner.mechanism == "epic"
+    return winner.text
 
 
 def main() -> None:
-    winner = ranked()[0][1]
-    assert 1 <= len(winner) <= 180
-    out_dir = "/output" if os.path.isdir("/output") else "."
-    os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as fh:
-        fh.write(winner + "\n")
-    print(winner)
+    line = champion()
+    assert 1 <= len(line) <= 180
+    folder = "/output" if os.path.isdir("/output") else "."
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "entry.txt"), "w", encoding="utf-8") as handle:
+        handle.write(line + "\n")
+    print(line)
 
 
 if __name__ == "__main__":
